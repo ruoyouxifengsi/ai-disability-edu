@@ -395,6 +395,7 @@ const KNOWLEDGE = {
 // ── State ──
 let currentTopic = null;
 let apiConfig = { url: '', key: '', model: '' };
+const API_PROXY = 'https://ai-disability-proxy.ai-proxy-xinlu.workers.dev';
 
 // ── Load config from localStorage ──
 function loadConfig() {
@@ -447,6 +448,86 @@ function searchKB(query) {
   if (q.includes('脊柱裂') || q.includes('脊椎裂')) return { key: '脊柱裂', ...KNOWLEDGE['脊柱裂'] };
 
   return null;
+}
+
+// ── Supplementary tool info (pricing, procurement, etc.) ──
+const TOOL_INFO = {
+  '助听器': '助听器价格从几百元到几万元不等。基础款约500-3000元，中高端数字款约5000-20000元。建议去正规医院耳鼻喉科或专业验配中心检测后选配，医生会根据听力损失程度推荐合适型号。部分城市残联有免费配发政策，可咨询当地残联。',
+  '人工耳蜗': '人工耳蜗手术总费用约10-25万元（含设备+手术+康复），国产耳蜗约8-15万，进口约15-25万。部分地区医保可报销部分费用，0-6岁儿童可申请国家"七彩梦"救助项目。需经医院评估是否适合植入。',
+  '轮椅': '手动轮椅约300-2000元，电动轮椅约3000-20000元。普通手动轮椅可在医疗器械店或网上购买；电动轮椅建议到店试坐后购买。部分城市残联为持证残疾人提供免费或补贴轮椅。',
+  '假肢': '假肢价格差异很大：上肢美容假肢约3000-8000元，功能性上肢假肢约1-5万元；下肢假肢约1-10万元不等。建议去假肢厂或康复中心定制，每年可能需调整或更换接受腔。残联有装配补贴政策。',
+  '导盲犬': '导盲犬是免费配发给盲人的，不收取费用。但申请条件严格：需年满18岁、有独立出行能力、有稳定住所等。训练一只导盲犬成本约15-20万元，由中国导盲犬大连培训基地等机构提供。排队时间可能较长（1-3年）。',
+  '盲文': '盲文书和学习材料可通过中国盲文出版社、各地盲校或盲人协会获取。盲文书籍价格因制作成本较高通常比普通书贵。许多图书馆设有盲文阅览室。现在也有电子盲文点显器（约5000-30000元）。',
+  '拐杖': '普通腋下拐约50-200元/副，折叠拐杖约100-300元。医疗器械店、药店或网上均有销售。需根据身高调节长度，过高或过低都不利行走。'
+};
+
+function getToolInfo(query) {
+  for (const [tool, info] of Object.entries(TOOL_INFO)) {
+    if (query.includes(tool)) return { tool, info };
+  }
+  return null;
+}
+
+// ── Smart KB reply: match question type + topic → targeted answer ──
+function smartKBReply(query) {
+  const q = query.trim();
+  const kb = searchKB(q);
+  const toolHit = getToolInfo(q);
+
+  // Price/cost questions about specific tools
+  const isPrice = /多少钱|价格|费用|贵不贵|要花|免费/.test(q);
+  if (isPrice && toolHit) {
+    return toolHit.info;
+  }
+  if (isPrice && kb) {
+    return `关于${kb.key}相关的费用：具体费用因人而异，取决于严重程度、治疗方案和所在地区。建议咨询当地医院或残联了解补贴政策。${toolHit ? toolHit.info : ''}`;
+  }
+  if (isPrice && !kb) {
+    return '抱歉，本地知识库暂未收录这个物品的价格信息。建议搜索"北京残联 辅助器具 补贴"了解当地政策，或咨询医院康复科。';
+  }
+
+  // "What is X" → intro section
+  const isWhatIs = /是什么|什么是|什么意思|什么叫/.test(q);
+  if (isWhatIs && kb) {
+    return `${kb.key}：${kb.intro}`;
+  }
+
+  // Tool/device questions → tool section
+  const isTool = /工具|辅助|器具|用什么|怎么帮|帮到|帮助/.test(q) || toolHit;
+  if (isTool && kb && toolHit) {
+    const toolItem = kb.tools.find(t => t.includes(toolHit.tool));
+    if (toolItem) return `${toolItem}。${toolHit.info.split('。')[0]}。`;
+    return toolHit.info;
+  }
+  if (isTool && kb) {
+    return `${kb.key}常用的辅助器具有：${kb.tools.join('；')}`;
+  }
+
+  // Treatment questions → treatment section
+  const isTreat = /治疗|康复|能治|会好|痊愈|手术|吃药|训练/.test(q);
+  if (isTreat && kb) {
+    return `关于${kb.key}的治疗与康复：${kb.treatment.join('；')}`;
+  }
+
+  // Feature/symptom questions → features section
+  const isFeature = /特征|表现|症状|什么样|怎么看出|判断/.test(q);
+  if (isFeature && kb) {
+    return `${kb.key}的主要特征：${kb.features.join('；')}`;
+  }
+
+  // How to interact / tips → tips section
+  const isTip = /相处|怎么帮|怎么对待|礼貌|注意|尊重/.test(q);
+  if (isTip && kb) {
+    return `与${kb.key}人士相处的建议：${kb.tips.join('；')}`;
+  }
+
+  // General match → overview with all sections
+  if (kb) {
+    return `${kb.key}：${kb.intro}。常见辅助工具有：${kb.tools.slice(0,3).join('；')}。${kb.tips[0] ? '相处要点：' + kb.tips[0] : ''}`;
+  }
+
+  // No match at all
+  return `这个问题我暂时无法准确回答。你可以试试：\n• 搜索一个残障类型名称（如"视力障碍""听力障碍"）\n• 搜索一个辅助工具（如"助听器""导盲犬""轮椅"）\n• 点击上方的彩色按钮快速了解话题`;
 }
 
 // ── Render knowledge card ──
@@ -553,17 +634,10 @@ async function sendChatMessage(msg) {
   messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
   if (!hasApiConfig()) {
-    // Fallback: search local KB
     loadingDiv.classList.add('show');
-    await new Promise(r => setTimeout(r, 600)); // simulate thinking
+    await new Promise(r => setTimeout(r, 600));
     loadingDiv.classList.remove('show');
-    const kb = searchKB(msg);
-    let reply;
-    if (kb) {
-      reply = `根据已有知识，这属于【${kb.key}】。${kb.tips[0] ? '相处小贴士：' + kb.tips.slice(0,2).join('；') : ''}`;
-    } else {
-      reply = '这个问题我暂时无法准确回答。你可以试试选择一个残障话题，我会给你详细的介绍。也建议询问老师或查阅专业的无障碍科普资料哦！';
-    }
+    const reply = smartKBReply(msg);
     messagesDiv.insertAdjacentHTML('beforeend', `<div class="chat-msg ai"><div class="label">🤖 本地知识库</div>${escapeHtml(reply)}</div>`);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
     return;
@@ -582,7 +656,7 @@ async function sendChatMessage(msg) {
 5. 绝对不要使用侮辱性词汇（如"瞎子""瘸子""傻子"等），如果不得不提及，要说"这些是不礼貌的称呼，我们应该说视障人士/肢体障碍人士"
 6. 孩子目前正在了解的主题是：${currentTopic || '残障知识科普'}`;
 
-    const resp = await fetch('/api/chat', {
+    const resp = await fetch(API_PROXY, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -603,15 +677,8 @@ async function sendChatMessage(msg) {
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
   } catch(e) {
     loadingDiv.classList.remove('show');
-    // Gracefully fall back to local knowledge base
-    const kb = searchKB(msg);
-    let reply;
-    if (kb) {
-      reply = `根据已有知识，这属于【${kb.key}】。${kb.tips[0] ? '相处小贴士：' + kb.tips.slice(0,2).join('；') : ''}`;
-    } else {
-      reply = '这个问题我暂时无法准确回答。你可以试试点击上方的残障话题按钮，或者换个问题试试哦！';
-    }
-    messagesDiv.insertAdjacentHTML('beforeend', `<div class="chat-msg ai"><div class="label">🤖 本地知识库</div>${escapeHtml(reply)}<div style="font-size:.75rem;color:var(--sub);margin-top:.4rem;">💡 AI 联网对话需要部署后端服务，当前使用本地知识库回答</div></div>`);
+    const reply = smartKBReply(msg);
+    messagesDiv.insertAdjacentHTML('beforeend', `<div class="chat-msg ai"><div class="label">🤖 本地知识库</div>${escapeHtml(reply)}<div style="font-size:.75rem;color:var(--sub);margin-top:.4rem;">💡 AI 联网对话暂不可用，当前使用本地知识库回答</div></div>`);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
   }
 }
