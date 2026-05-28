@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无碍科普小课堂 · 稚心守护</title>
+<style>
+:root {
+  --yellow: #FFD54F;
+  --orange: #FF8A65;
+  --blue: #64B5F6;
+  --green: #81C784;
+  --purple: #BA68C8;
+  --pink: #F48FB1;
+  --bg: #FFF8E1;
+  --card: #FFFFFF;
+  --text: #333333;
+  --sub: #666666;
+  --radius: 1.2rem;
+  --shadow: 0 4px 16px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a2e;
+    --card: #252540;
+    --text: #e8e8e8;
+    --sub: #aaa;
+    --shadow: 0 4px 16px rgba(0,0,0,.3);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  line-height: 1.6;
+}
+body.modal-open { overflow: hidden; }
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #FF8A65 0%, #FFD54F 50%, #81C784 100%);
+  padding: clamp(1.2rem, 3vw, 2rem) 1rem;
+  text-align: center;
+  border-radius: 0 0 2rem 2rem;
+  box-shadow: 0 4px 24px rgba(0,0,0,.12);
+}
+.header h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.15); }
+.header p { font-size: clamp(.85rem, 2vw, 1rem); color: rgba(255,255,255,.9); margin-top: .25rem; }
+.header .activity-tag { display: inline-block; background: rgba(255,255,255,.35); border-radius: 99px; padding: .2em .8em; font-size: .8rem; margin-top: .4rem; }
+
+/* Container */
+.container { max-width: 900px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
+
+/* Preset buttons */
+.preset-section { margin-bottom: 1.5rem; }
+.preset-section h2 {
+  font-size: 1.05rem; color: var(--sub); margin-bottom: .75rem;
+  display: flex; align-items: center; gap: .4rem;
+}
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: .6rem;
+}
+.preset-btn {
+  display: flex; flex-direction: column; align-items: center; gap: .35rem;
+  padding: .9rem .5rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  font-size: .9rem; font-weight: 600;
+  transition: transform .15s, border-color .2s, box-shadow .2s;
+  user-select: none;
+  color: var(--text);
+}
+.preset-btn:active { transform: scale(.96); }
+.preset-btn:hover { box-shadow: 0 6px 20px rgba(0,0,0,.13); }
+.preset-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.preset-btn .icon { font-size: 2rem; line-height: 1; }
+.preset-btn.active { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,138,101,.25); }
+
+/* Search bar */
+.search-bar {
+  display: flex; gap: .5rem; margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.search-input {
+  flex: 1; min-width: 200px;
+  padding: .85rem 1.2rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 99px;
+  font-size: 1rem;
+  background: var(--card);
+  color: var(--text);
+  outline: none;
+  transition: border-color .2s;
+}
+.search-input:focus { border-color: var(--orange); }
+.search-input::placeholder { color: #aaa; }
+.btn {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .85rem 1.4rem;
+  border: none; border-radius: 99px;
+  font-size: 1rem; font-weight: 600; cursor: pointer;
+  transition: transform .15s, opacity .2s;
+  user-select: none;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.96); }
+.btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.btn-primary { background: var(--orange); color: #fff; }
+.btn-mic { background: var(--pink); color: #fff; min-width: 50px; justify-content: center; }
+.btn-mic.recording { background: #e53935; animation: pulse .8s infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(229,57,53,.5); } 50% { box-shadow: 0 0 0 12px rgba(229,57,53,0); } }
+
+/* Result cards */
+.result-area { margin-bottom: 2rem; }
+.result-area:empty { display: none; }
+
+.info-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: clamp(1rem, 3vw, 1.5rem);
+  animation: slideUp .35s ease-out;
+}
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+.info-card .card-header {
+  display: flex; align-items: center; gap: .75rem;
+  margin-bottom: 1rem; padding-bottom: .75rem;
+  border-bottom: 2px dashed #eee;
+}
+.info-card .card-icon { font-size: 2.5rem; }
+.info-card .card-title { font-size: 1.3rem; font-weight: 700; }
+.info-card .card-subtitle { font-size: .85rem; color: var(--sub); }
+
+.info-section { margin-bottom: 1rem; }
+.info-section h3 {
+  font-size: 1rem; color: var(--orange);
+  margin-bottom: .4rem;
+  display: flex; align-items: center; gap: .3rem;
+}
+.info-section p, .info-section li { font-size: .95rem; color: var(--text); }
+.info-section ul { padding-left: 1.2em; }
+.info-section li { margin-bottom: .25rem; }
+
+.tip-box {
+  background: #FFF3E0; border-radius: .8rem; padding: .9rem 1.1rem;
+  border-left: 4px solid var(--orange);
+  margin-top: .8rem;
+}
+@media (prefers-color-scheme: dark) { .tip-box { background: #2a2018; } }
+
+/* Chat area */
+.chat-section { margin-bottom: 2rem; }
+.chat-section h2 { font-size: 1.05rem; color: var(--sub); margin-bottom: .75rem; }
+.chat-messages {
+  display: flex; flex-direction: column; gap: .6rem;
+  max-height: 360px; overflow-y: auto;
+  padding: .5rem;
+  margin-bottom: .75rem;
+}
+.chat-msg {
+  max-width: 85%; padding: .75rem 1rem;
+  border-radius: 1rem;
+  font-size: .9rem; line-height: 1.5;
+  animation: fadeIn .3s ease-out;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.chat-msg.user { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: .3rem; }
+.chat-msg.ai { align-self: flex-start; background: var(--card); box-shadow: var(--shadow); border-bottom-left-radius: .3rem; }
+.chat-msg.ai .label { font-size: .75rem; color: var(--orange); margin-bottom: .2rem; font-weight: 600; }
+
+.chat-input-row { display: flex; gap: .5rem; }
+.chat-input {
+  flex: 1; padding: .7rem 1rem;
+  border: 2px solid #e0e0e0; border-radius: 99px;
+  font-size: .9rem; background: var(--card); color: var(--text);
+  outline: none;
+}
+.chat-input:focus { border-color: var(--blue); }
+.btn-chat { background: var(--blue); color: #fff; font-size: .9rem; padding: .7rem 1.2rem; }
+
+/* Config modal */
+.config-bar {
+  text-align: right; margin-bottom: .5rem;
+}
+.btn-config {
+  background: transparent; border: 1px solid #ddd; color: var(--sub);
+  font-size: .8rem; padding: .35rem .8rem; border-radius: 99px; cursor: pointer;
+}
+.btn-config:hover { background: var(--card); }
+
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.5); z-index: 100;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--card); border-radius: var(--radius);
+  padding: 1.5rem; width: min(90vw, 460px);
+  box-shadow: 0 8px 32px rgba(0,0,0,.2);
+}
+.modal h3 { margin-bottom: .8rem; font-size: 1.1rem; }
+.modal label { display: block; font-size: .85rem; color: var(--sub); margin: .6rem 0 .25rem; }
+.modal input, .modal select {
+  width: 100%; padding: .6rem .8rem; border: 1px solid #ddd;
+  border-radius: .6rem; font-size: .9rem; background: var(--bg); color: var(--text);
+}
+.modal .note { font-size: .75rem; color: #999; margin: .5rem 0; }
+.modal-actions { display: flex; gap: .5rem; margin-top: 1rem; justify-content: flex-end; }
+.btn-save { background: var(--green); color: #fff; font-size: .85rem; padding: .6rem 1.2rem; }
+.btn-close { background: #eee; color: var(--text); font-size: .85rem; padding: .6rem 1.2rem; }
+@media (prefers-color-scheme: dark) { .btn-close { background: #444; } }
+
+/* Loading */
+.loading { display: none; align-items: center; gap: .5rem; color: var(--sub); font-size: .9rem; padding: .5rem 0; }
+.loading.show { display: flex; }
+.spinner { width: 1.2em; height: 1.2em; border: 2px solid #ddd; border-top-color: var(--orange); border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Status bar */
+.status {
+  text-align: center; font-size: .8rem;
+  padding: .4rem; border-radius: .5rem;
+  margin-bottom: .75rem;
+}
+.status.none { display: none; }
+.status.error { background: #FFEBEE; color: #c62828; }
+.status.success { background: #E8F5E9; color: #2E7D32; }
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 3rem 1rem; color: var(--sub);
+}
+.empty-state .big-icon { font-size: 4rem; display: block; margin-bottom: .5rem; opacity: .6; }
+
+/* Responsive */
+@media (max-width: 480px) {
+  .preset-grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: .4rem; }
+  .preset-btn { padding: .7rem .35rem; font-size: .8rem; }
+  .preset-btn .icon { font-size: 1.6rem; }
+  .chat-msg { max-width: 92%; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>无碍科普小课堂</h1>
+  <p>了解残障知识，学会尊重与包容</p>
+  <span class="activity-tag">西门子爱绿教育计划 · 稚心守护</span>
+</header>
+
+<main class="container">
+
+  <div class="config-bar">
+    <button class="btn-config" id="btnConfig" aria-label="API设置">⚙️ API设置</button>
+  </div>
+
+  <div id="statusBar" class="status none"></div>
+
+  <!-- Preset buttons -->
+  <section class="preset-section">
+    <h2>👇 点击按钮，选择一个你想了解的话题</h2>
+    <div class="preset-grid" id="presetGrid"></div>
+  </section>
+
+  <!-- Search bar -->
+  <div class="search-bar">
+    <input type="text" class="search-input" id="searchInput"
+      placeholder="输入残障类型，如：失明、助听器、导盲犬..."
+      aria-label="搜索残障知识">
+    <button class="btn btn-primary" id="btnSearch">🔍 搜索</button>
+    <button class="btn btn-mic" id="btnMic" aria-label="语音输入" title="语音输入">🎤</button>
+  </div>
+
+  <!-- Result area -->
+  <section class="result-area" id="resultArea"></section>
+
+  <!-- Empty state -->
+  <div class="empty-state" id="emptyState">
+    <span class="big-icon">🧩</span>
+    <p>选一个话题或输入问题，开始探索吧！</p>
+  </div>
+
+  <!-- AI Chat -->
+  <section class="chat-section" id="chatSection" style="display:none">
+    <h2>💬 还有问题？继续问我！</h2>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="loading" id="chatLoading"><span class="spinner"></span>AI 正在回答...</div>
+    <div class="chat-input-row">
+      <input type="text" class="chat-input" id="chatInput"
+        placeholder="比如：助听器多少钱？导盲犬怎么训练？"
+        aria-label="追问输入">
+      <button class="btn btn-chat" id="btnChat">发送</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Config Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>API 设置</h3>
+    <p class="note">配置大模型 API 以启用 AI 智能问答。不配置则仅使用本地知识库。</p>
+    <label for="apiUrl">API 地址</label>
+    <input type="text" id="apiUrl" placeholder="https://api.openai.com/v1/chat/completions">
+    <label for="apiKey">API Key</label>
+    <input type="password" id="apiKey" placeholder="sk-...">
+    <label for="apiModel">模型名称</label>
+    <input type="text" id="apiModel" placeholder="gpt-3.5-turbo">
+    <p class="note">支持 OpenAI 及兼容接口（DeepSeek / 通义千问等）。API Key 存储在浏览器本地，互不影响。无后端时自动降级为本地知识库回答。</p>
+    <div class="modal-actions">
+      <button class="btn btn-close" id="btnModalClose">取消</button>
+      <button class="btn btn-save" id="btnModalSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Knowledge Base ──
+const KNOWLEDGE = {
+  "视力障碍": {
+    icon: "👁️",
+    alias: ["失明","盲人","看不见","低视力","眼疾"],
+    intro: "视力障碍是指眼睛看东西的能力受到损害，看不太清楚或者完全看不见。有些人天生如此，有些人是后天因为生病或意外造成的。",
+    features: ["看不清远处或近处的东西","视野变窄，只能看到正前方一小块","完全看不见（全盲）或只能感觉到光","部分人伴有眼球震颤（眼睛不自主晃动）"],
+    treatment: ["定期检查视力，早发现早干预","佩戴合适的眼镜或角膜接触镜","部分眼病可通过手术治疗（如白内障手术）","通过康复训练学习使用残余视力","儿童期是视力康复的关键期"],
+    tools: ["🦯 盲杖：帮助探测前方障碍物","🐕‍🦺 导盲犬：经过训练引导盲人安全行走","📖 盲文：用凸点组成的文字，靠触摸阅读","📱 读屏软件：把手机/电脑屏幕上的文字读出来","🔍 放大镜/电子助视器：帮助低视力者看清文字"],
+    tips: ["不要随意拉拽盲人的盲杖或导盲犬","引导盲人时让他扶着你的手臂，而不是推着他走","和盲人说话用正常音量，不需要故意大声","离开时要告诉他，不要让他对着空气说话","描述方位时用'在你左边'而不是'在那边'"]
+  },
+  "听力障碍": {
+    icon: "🦻",
+    alias: ["失聪","耳聋","听不见","聋人","重听"],
+    intro: "听力障碍是指耳朵听声音的能力下降，分为轻度（重听）、中度和重度（全聋）。有些人是出生时就听不见，有些是后天因疾病、药物或噪音损伤了听力。",
+    features: ["对日常声音反应迟钝或无反应","说话发音可能不清晰（因为听不到自己的声音）","看电视或视频需要很大音量或依赖字幕","在嘈杂环境中很难听清别人说话","部分人伴有耳鸣（耳朵里有嗡嗡声）"],
+    treatment: ["新生儿听力筛查可以早期发现","佩戴助听器放大声音，适合轻中度听力损失","人工耳蜗植入手术，适合重度及极重度听力损失","语言康复训练，学会听声音和说话","手语学习，掌握视觉化沟通方式"],
+    tools: ["🦻 助听器：戴在耳朵上，放大外界声音","🔌 人工耳蜗：手术植入，用电信号直接刺激听神经","🤟 手语：用手的形状、位置和动作来表达语言","📝 语音转文字App：把别人说的话实时转成文字","💡 闪光门铃/闹钟：用灯光代替声音发出提醒"],
+    tips: ["和听障者说话时，面对他、让他看到你的口型","说话放慢一点，不需要夸张嘴型","可以配合手势、写字或打字来辅助沟通","拍肩膀或挥手来引起注意，不要突然靠近","手语是一门完整的语言，不是简单的比划"]
+  },
+  "肢体残疾": {
+    icon: "🦽",
+    alias: ["腿脚不便","截肢","拄拐杖","坐轮椅","肢残"],
+    intro: "肢体残疾是指身体四肢或躯干的结构或功能存在障碍，比如缺少手指、手臂或腿，或者手脚活动不灵便。可能因先天发育异常、疾病（如小儿麻痹）、交通事故或工伤造成。",
+    features: ["行走困难或无法行走","手部精细操作不便（如写字、系扣子）","部分人需要使用轮椅、假肢或拐杖","平衡能力可能较弱","日常生活需要不同程度的辅助"],
+    treatment: ["物理治疗（康复训练）锻炼肌力和关节活动度","作业治疗训练日常活动能力（穿衣、吃饭等）","安装假肢恢复肢体功能与外观","矫形器（如支具）矫正肢体畸形","心理支持帮助接纳身体变化、重建信心"],
+    tools: ["🦽 轮椅：手动或电动，帮助不能行走的人移动","🦿 假肢：替代缺失的肢体，恢复部分行走或抓握功能","🩼 拐杖/助行器：辅助支撑和平衡","🪥 生活辅助用具：加粗手柄牙刷、穿衣钩、防抖勺等","🏠 无障碍改造：坡道、扶手、低位开关"],
+    tips: ["不要盯着别人的假肢或轮椅看，这会让人不舒服","推轮椅前先问'需要我帮忙吗'，不要不问就推","和坐轮椅的人说话时，可以蹲下保持视线平齐","设计活动时主动考虑无障碍，而不是等他们提出来","公共场所的残疾人停车位、无障碍卫生间请留给需要的人"]
+  },
+  "言语障碍": {
+    icon: "🗣️",
+    alias: ["失语","口吃","结巴","发音不清","说不出话"],
+    intro: "言语障碍是指口头表达有困难，包括说话不清楚、不流畅（口吃）、或者完全无法说话。它不等于智力有问题——很多人心里什么都明白，只是嘴巴'不听使唤'。",
+    features: ["发音不清晰，别人不易听懂","口吃：说话时重复字词或卡住","失语症：大脑语言区受损导致说不出话或听不懂话","语速异常（过快或过慢）","声音嘶哑、音量过小或过大"],
+    treatment: ["言语治疗师进行发音和语言训练","口吃矫正训练改善语言流畅度","对于失语症患者，从单字开始重新学习语言","呼吸训练和口腔肌肉锻炼","鼓励而非催促，创造轻松的说话环境"],
+    tools: ["📱 AAC沟通辅具：平板/手机上的图片和文字转语音App","✍️ 写字板/打字机：辅助表达想法","🗂️ 沟通卡片：印有常用词汇的图卡，指点来表达","🎤 语音放大器：帮助声音过小的人放大音量","🧠 脑机接口（前沿技术）：直接用脑电波控制文字输出"],
+    tips: ["不要替他把话说完，耐心等他自己表达","听不懂时诚实地说'我没听清，可以再说一次吗'","不要模仿或嘲笑他们说话的方式","保持眼神交流，用点头微笑表示你在认真听","提前准备好笔和纸，写下来也是一种很好的沟通"]
+  },
+  "脑性瘫痪": {
+    icon: "🧠",
+    alias: ["脑瘫","脑麻痹","痉挛","不随意运动"],
+    intro: "脑性瘫痪（简称脑瘫）是婴幼儿时期大脑发育受损造成的运动和姿势障碍，并不是进行性疾病，也不会传染或恶化。脑瘫不等于智力障碍——很多脑瘫人士思维完全正常，只是身体控制力不足。",
+    features: ["肌肉僵硬（痉挛型），关节活动受限","不自主扭动或颤抖（手足徐动型）","平衡感差、走路不稳（共济失调型）","可能有流口水、发音不清等口腔运动障碍","部分人伴有癫痫、听力或视力问题"],
+    treatment: ["物理治疗：拉伸、肌力训练、平衡训练","作业治疗：训练穿衣、吃饭、写字等生活技能","言语治疗：改善发音、吞咽和呼吸控制","矫形手术或肉毒素注射缓解严重痉挛","早期干预（0-6岁）是黄金期"],
+    tools: ["🦽 定制轮椅/助行器：根据体型和姿势需求个性化定制","💻 特制键盘/鼠标/眼控仪：让运动障碍者也能操作电脑","🍴 防抖勺/角度可调餐具：辅助自主进食","🎿 矫形器（AFO等）：支撑脚踝、改善步态","🪑 姿势保持椅：帮助维持正确坐姿"],
+    tips: ["直接和脑瘫者本人交流，不要只和陪他的人说话","给对方充足的时间说话和行动，不要催促","不要用'傻子'之类的词——脑瘫和智力是两回事","日常互动方式以对方方便为准（如用文字代替语音）","询问'需要帮忙吗'而不是直接上手帮忙"]
+  },
+  "色觉障碍": {
+    icon: "🌈",
+    alias: ["色盲","色弱","红绿色盲","分不清颜色"],
+    intro: "色觉障碍（俗称色盲/色弱）是指眼睛分辨颜色的能力比常人弱，最常见的是红绿色盲。绝大多数是先天遗传，男性比女性多。色盲的人只是看到的颜色不一样，并不是'有病'或'有缺陷'。",
+    features: ["难以区分红色和绿色（最常见）","黄色和蓝色混淆（较少见）","极少数人完全看不到颜色（全色盲，非常罕见）","从小用其他线索（如位置、形状）代替颜色识别","过马路时可能看不清红绿灯中的红/绿色"],
+    treatment: ["目前没有治愈方法，但也不需要治疗——这是差异不是疾病","色盲矫正眼镜可以帮助部分人在特定场景下增强颜色感知","从小教育孩子用形状和位置辅助辨认（如红绿灯的上下顺序）","设计时避免纯用颜色传递信息（如加上图标或文字）"],
+    tools: ["👓 色盲矫正眼镜：过滤特定波长光，增强颜色对比","📱 颜色识别App：用手机拍照识别并语音播报颜色名称","🎨 高对比度配色方案：在设计UI时使用","🏷️ 标签/贴纸标记：给物品贴文字标签代替颜色区分","💡 特殊灯具：调整色温辅助颜色辨别"],
+    tips: ["不要玩'这是什么颜色'的猜谜游戏，这会让色盲者尴尬","设计图表、标识时加上图案或文字，不要只靠颜色","红绿灯从上到下是红→黄→绿，这是色盲者的重要识别线索","告诉别人'我是色盲'没什么丢脸的——世界在他们眼里有另一种美","很多设计师和艺术家也是色盲，他们反倒更擅长用明暗和纹理"]
+  },
+  "脊柱裂": {
+    icon: "🦴",
+    alias: ["脊椎裂","先天性脊柱裂","脊髓畸形"],
+    intro: "脊柱裂是一种先天畸形，指胎儿期脊椎没有完全闭合，导致脊髓暴露在外或发育受影响。严重程度不一：轻的可能毫无症状，重的可能导致下肢瘫痪和大小便失禁。",
+    features: ["背部中线处有异常皮肤标志（凹陷、毛发簇、肿块）","下肢不同程度的感觉和运动障碍","大小便控制困难","可能伴有脑积水（大脑积水）","部分人有学习困难或注意力问题"],
+    treatment: ["孕前和孕期补充叶酸可大幅降低发生率","出生后早期手术缝合脊椎裂口","脑积水需做分流手术","终身康复训练维持活动能力和肾功能","定期泌尿科和骨科随访"],
+    tools: ["🦽 轮椅/助行器：根据行走能力选择","🩹 导尿管/造口袋：辅助排泄管理","🦿 下肢矫形器：支撑并辅助行走","💊 叶酸补充剂（孕期预防用）","🏥 多学科诊疗团队：神经外科、泌尿、骨科、康复联合管理"],
+    tips: ["脊柱裂不是传染病，不会传染给别人","不要盯着或评论别人身上的医疗器具（导尿管袋等）","在公共场所遇到下肢瘫痪者，主动让出无障碍通道","大小便问题是非常隐私的事，绝对不要拿这个开玩笑","每一位脊柱裂患者的情况都不一样，不要一概而论"]
+  }
+};
+
+// ── State ──
+let currentTopic = null;
+let apiConfig = { url: '', key: '', model: '' };
+
+// ── Load config from localStorage ──
+function loadConfig() {
+  try {
+    const saved = localStorage.getItem('aikePu_apiConfig');
+    if (saved) apiConfig = JSON.parse(saved);
+    document.getElementById('apiUrl').value = apiConfig.url || '';
+    document.getElementById('apiKey').value = apiConfig.key || '';
+    document.getElementById('apiModel').value = apiConfig.model || '';
+  } catch(e) {}
+}
+function saveConfig() {
+  apiConfig.url = document.getElementById('apiUrl').value.trim();
+  apiConfig.key = document.getElementById('apiKey').value.trim();
+  apiConfig.model = document.getElementById('apiModel').value.trim();
+  localStorage.setItem('aikePu_apiConfig', JSON.stringify(apiConfig));
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.body.classList.remove('modal-open');
+  showStatus('success', 'API 设置已保存');
+}
+function hasApiConfig() {
+  return apiConfig.url && apiConfig.key && apiConfig.model;
+}
+
+// ── Search knowledge base ──
+function searchKB(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return null;
+
+  // Exact match by key
+  for (const [key, data] of Object.entries(KNOWLEDGE)) {
+    if (q === key || q.includes(key)) return { key, ...data };
+    for (const a of data.alias) {
+      if (q.includes(a) || a.includes(q)) return { key, ...data };
+    }
+  }
+  // Fuzzy: check if query contains any alias or keyword in intro/features
+  for (const [key, data] of Object.entries(KNOWLEDGE)) {
+    const allText = data.alias.join(' ') + ' ' + data.intro + ' ' + data.features.join(' ');
+    if (allText.includes(q)) return { key, ...data };
+  }
+
+  // Check for tool-specific queries
+  if (q.includes('助听器') || q.includes('人工耳蜗')) return { key: '听力障碍', ...KNOWLEDGE['听力障碍'] };
+  if (q.includes('导盲犬') || q.includes('盲文') || q.includes('盲杖')) return { key: '视力障碍', ...KNOWLEDGE['视力障碍'] };
+  if (q.includes('轮椅') || q.includes('假肢') || q.includes('拐杖')) return { key: '肢体残疾', ...KNOWLEDGE['肢体残疾'] };
+  if (q.includes('口吃') || q.includes('结巴')) return { key: '言语障碍', ...KNOWLEDGE['言语障碍'] };
+  if (q.includes('色盲') || q.includes('色弱')) return { key: '色觉障碍', ...KNOWLEDGE['色觉障碍'] };
+  if (q.includes('脑瘫')) return { key: '脑性瘫痪', ...KNOWLEDGE['脑性瘫痪'] };
+  if (q.includes('脊柱裂') || q.includes('脊椎裂')) return { key: '脊柱裂', ...KNOWLEDGE['脊柱裂'] };
+
+  return null;
+}
+
+// ── Render knowledge card ──
+function renderCard(data) {
+  currentTopic = data.key;
+  const html = `
+    <div class="info-card">
+      <div class="card-header">
+        <span class="card-icon">${data.icon}</span>
+        <div>
+          <div class="card-title">${data.key}</div>
+          <div class="card-subtitle">也常被叫做：${data.alias.join('、')}</div>
+        </div>
+      </div>
+      <div class="info-section">
+        <h3>📖 这是什么？</h3>
+        <p>${data.intro}</p>
+      </div>
+      <div class="info-section">
+        <h3>🔍 主要特征</h3>
+        <ul>${data.features.map(f => `<li>${f}</li>`).join('')}</ul>
+      </div>
+      <div class="info-section">
+        <h3>🏥 治疗与康复</h3>
+        <ul>${data.treatment.map(t => `<li>${t}</li>`).join('')}</ul>
+      </div>
+      <div class="info-section">
+        <h3>🛠️ 辅助器具</h3>
+        <ul>${data.tools.map(t => `<li>${t}</li>`).join('')}</ul>
+      </div>
+      <div class="tip-box">
+        <h3>💛 文明助残小贴士</h3>
+        <ul>${data.tips.map(t => `<li>${t}</li>`).join('')}</ul>
+      </div>
+    </div>
+  `;
+  document.getElementById('resultArea').innerHTML = html;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('chatSection').style.display = 'block';
+  document.getElementById('chatMessages').innerHTML = '';
+  document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showNoResult(query) {
+  document.getElementById('resultArea').innerHTML = `
+    <div class="info-card" style="text-align:center;padding:2rem;">
+      <span style="font-size:3rem;display:block;margin-bottom:.5rem;">🤔</span>
+      <p>关于"${query}"，本地知识库还没有收录。</p>
+      <p style="color:var(--sub);font-size:.85rem;margin-top:.5rem;">
+        试试在下方聊天框里问我，或者搜索其他话题：视力障碍、听力障碍、肢体残疾、言语障碍、脑性瘫痪、色觉障碍、脊柱裂
+      </p>
+    </div>
+  `;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('chatSection').style.display = 'block';
+  currentTopic = query;
+}
+
+// ── Handle search ──
+function doSearch(query) {
+  const q = (query || document.getElementById('searchInput').value).trim();
+  if (!q) return;
+
+  // Update active preset button
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  const result = searchKB(q);
+  if (result) {
+    renderCard(result);
+    const btn = document.querySelector(`.preset-btn[data-topic="${result.key}"]`);
+    if (btn) btn.classList.add('active');
+  } else {
+    showNoResult(q);
+  }
+}
+
+// ── Render preset buttons ──
+function renderPresets() {
+  const grid = document.getElementById('presetGrid');
+  grid.innerHTML = Object.entries(KNOWLEDGE).map(([key, data]) => `
+    <button class="preset-btn" data-topic="${key}" aria-label="了解${key}">
+      <span class="icon">${data.icon}</span>
+      <span>${key}</span>
+    </button>
+  `).join('');
+
+  grid.addEventListener('click', e => {
+    const btn = e.target.closest('.preset-btn');
+    if (!btn) return;
+    const topic = btn.dataset.topic;
+    document.getElementById('searchInput').value = topic;
+    doSearch(topic);
+  });
+}
+
+// ── AI Chat ──
+async function sendChatMessage(msg) {
+  if (!msg) return;
+  const messagesDiv = document.getElementById('chatMessages');
+  const loadingDiv = document.getElementById('chatLoading');
+
+  // Add user message
+  messagesDiv.insertAdjacentHTML('beforeend', `<div class="chat-msg user">${escapeHtml(msg)}</div>`);
+  document.getElementById('chatInput').value = '';
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  if (!hasApiConfig()) {
+    // Fallback: search local KB
+    loadingDiv.classList.add('show');
+    await new Promise(r => setTimeout(r, 600)); // simulate thinking
+    loadingDiv.classList.remove('show');
+    const kb = searchKB(msg);
+    let reply;
+    if (kb) {
+      reply = `根据已有知识，这属于【${kb.key}】。${kb.tips[0] ? '相处小贴士：' + kb.tips.slice(0,2).join('；') : ''}`;
+    } else {
+      reply = '这个问题我暂时无法准确回答。你可以试试选择一个残障话题，我会给你详细的介绍。也建议询问老师或查阅专业的无障碍科普资料哦！';
+    }
+    messagesDiv.insertAdjacentHTML('beforeend', `<div class="chat-msg ai"><div class="label">🤖 本地知识库</div>${escapeHtml(reply)}</div>`);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    return;
+  }
+
+  // Call API via local proxy (avoids CORS issues)
+  loadingDiv.classList.add('show');
+  try {
+    const systemPrompt = `你是一个面向小学生的残障科普助手，名字叫"小无碍"。你的任务是用通俗、温暖的语言帮助孩子们了解各种残障知识，培养他们的包容心和同理心。
+
+规则：
+1. 回答要像大姐姐/大哥哥一样亲切，适合7-12岁孩子理解
+2. 每个回答控制在150字以内，简洁明了
+3. 如果问到和残障无关的问题（比如游戏、明星），温和地把话题拉回来
+4. 用积极正面的语气，强调"差异不是缺陷"、"平等尊重"
+5. 绝对不要使用侮辱性词汇（如"瞎子""瘸子""傻子"等），如果不得不提及，要说"这些是不礼貌的称呼，我们应该说视障人士/肢体障碍人士"
+6. 孩子目前正在了解的主题是：${currentTopic || '残障知识科普'}`;
+
+    const resp = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: apiConfig.url,
+        key: apiConfig.key,
+        model: apiConfig.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: msg }
+        ]
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    const reply = data.choices?.[0]?.message?.content || '(API 返回为空)';
+    loadingDiv.classList.remove('show');
+    messagesDiv.insertAdjacentHTML('beforeend', `<div class="chat-msg ai"><div class="label">🤖 AI 小无碍</div>${escapeHtml(reply)}</div>`);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  } catch(e) {
+    loadingDiv.classList.remove('show');
+    // Gracefully fall back to local knowledge base
+    const kb = searchKB(msg);
+    let reply;
+    if (kb) {
+      reply = `根据已有知识，这属于【${kb.key}】。${kb.tips[0] ? '相处小贴士：' + kb.tips.slice(0,2).join('；') : ''}`;
+    } else {
+      reply = '这个问题我暂时无法准确回答。你可以试试点击上方的残障话题按钮，或者换个问题试试哦！';
+    }
+    messagesDiv.insertAdjacentHTML('beforeend', `<div class="chat-msg ai"><div class="label">🤖 本地知识库</div>${escapeHtml(reply)}<div style="font-size:.75rem;color:var(--sub);margin-top:.4rem;">💡 AI 联网对话需要部署后端服务，当前使用本地知识库回答</div></div>`);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ── Status message ──
+let statusTimer = null;
+function showStatus(type, msg) {
+  const bar = document.getElementById('statusBar');
+  bar.className = 'status ' + type;
+  bar.textContent = msg;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { bar.className = 'status none'; }, 3000);
+}
+
+// ── Speech recognition ──
+let recognition = null;
+let isRecording = false;
+function initSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('btnMic').style.display = 'none';
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang = 'zh-CN';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.onresult = e => {
+    const text = e.results[0][0].transcript;
+    document.getElementById('searchInput').value = text;
+    doSearch(text);
+    stopRecording();
+  };
+  recognition.onerror = () => stopRecording();
+  recognition.onend = () => stopRecording();
+}
+function startRecording() {
+  if (!recognition) return;
+  try {
+    recognition.start();
+    isRecording = true;
+    const btn = document.getElementById('btnMic');
+    btn.classList.add('recording');
+    btn.textContent = '⏹';
+    btn.setAttribute('aria-label', '停止录音');
+    showStatus('success', '正在听你说话...');
+  } catch(e) { stopRecording(); }
+}
+function stopRecording() {
+  if (!recognition) return;
+  try { recognition.stop(); } catch(e) {}
+  isRecording = false;
+  const btn = document.getElementById('btnMic');
+  btn.classList.remove('recording');
+  btn.textContent = '🎤';
+  btn.setAttribute('aria-label', '语音输入');
+}
+function toggleRecording() {
+  if (isRecording) stopRecording(); else startRecording();
+}
+
+// ── Modal ──
+function openModal() {
+  document.getElementById('modalOverlay').classList.add('show');
+  document.body.classList.add('modal-open');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.body.classList.remove('modal-open');
+}
+
+// ── Event bindings ──
+document.getElementById('btnSearch').addEventListener('click', () => doSearch());
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+document.getElementById('btnMic').addEventListener('click', toggleRecording);
+document.getElementById('btnChat').addEventListener('click', () => {
+  const msg = document.getElementById('chatInput').value.trim();
+  if (msg) sendChatMessage(msg);
+});
+document.getElementById('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const msg = document.getElementById('chatInput').value.trim();
+    if (msg) sendChatMessage(msg);
+  }
+});
+document.getElementById('btnConfig').addEventListener('click', openModal);
+document.getElementById('btnModalClose').addEventListener('click', closeModal);
+document.getElementById('btnModalSave').addEventListener('click', saveConfig);
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+// ── Init ──
+renderPresets();
+loadConfig();
+initSpeech();
+</script>
+</body>
+</html>
